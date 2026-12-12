@@ -1,12 +1,6 @@
 import type { Request, Response } from 'express';
-import { z } from 'zod';
 import { registerUser } from './registration.service.js';
-
-const registrationSchema = z.strictObject({
-  name: z.string().trim().min(1),
-  email: z.string().trim().toLowerCase().pipe(z.email()),
-  password: z.string().min(8).regex(/\S/),
-});
+import { registrationSchema } from './schemas.js';
 
 export async function register(req: Request, res: Response) {
   const input = registrationSchema.safeParse(req.body);

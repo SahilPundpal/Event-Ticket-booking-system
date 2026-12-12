@@ -1,9 +1,11 @@
 import express, { type ErrorRequestHandler } from 'express';
+import { login } from './auth/login.controller.js';
 import { register } from './auth/registration.controller.js';
 
 export const app = express();
 
 app.post('/api/auth/register', express.json(), register);
+app.post('/api/auth/login', express.json(), login);
 
 const handleError: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
