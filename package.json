@@ -23,6 +23,8 @@
     "prisma:deploy": "npm run prisma:deploy --workspace backend",
     "prisma:studio": "npm run prisma:studio --workspace backend",
     "test": "npm run test --workspaces",
+    "test:unit": "npm run test:unit --workspace backend",
+    "test:integration": "npm run test:integration --workspace backend",
     "lint": "npm run lint --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "build": "npm run build --workspaces",

@@ -7,7 +7,7 @@ The development environment, Prisma schema, and initial SQL migration are ready 
 ## Stack and layout
 
 - `frontend/` uses React, TypeScript, Vite, and Tailwind CSS. Vitest runs with jsdom, React Testing Library, and jest-dom.
-- `backend/` uses Node.js, Express, and TypeScript. Vitest runs in Node with Supertest available for HTTP tests.
+- `backend/` uses Node.js, Express, and TypeScript. Vitest runs the unit and integration suites. Supertest sends HTTP requests to the Express app.
 - `backend/prisma/` contains the PostgreSQL schema and migration history for Neon. The backend uses Prisma 7 with the PostgreSQL driver adapter.
 - `prompts/` is reserved for original AI conversation history.
 
@@ -22,10 +22,11 @@ npm run prisma:generate
 
 Generate the client after a fresh install and after schema changes. The generated TypeScript in `backend/src/generated/prisma/` is ignored by Git. Client generation and schema validation work offline.
 
-If `backend/.env` does not exist, copy `backend/.env.example` to it. Set `PORT` to change the server port. For database access, use two Neon URLs for the same branch and database. Keep credentials out of the frontend and all `VITE_` variables.
+If `backend/.env` does not exist, copy `backend/.env.example` to it. Set `PORT` to change the server port. Keep credentials out of the frontend and all `VITE_` variables.
 
 - `DATABASE_URL` supplies the pooled connection for the shared client in `backend/src/prisma.ts`.
-- `DIRECT_URL` supplies the direct connection for Prisma CLI, migrations, and Studio via `backend/prisma.config.ts`.
+- `DIRECT_URL` supplies the direct connection to the same database for Prisma CLI, migrations, and Studio via `backend/prisma.config.ts`.
+- `TEST_DATABASE_URL` supplies the connection to a separate Neon testing branch. Use a branch that already has the application schema.
 
 Run these commands in separate terminals.
 
@@ -46,12 +47,26 @@ through the service layer.
 - `npm run prisma:migrate -- --name change_name` creates and applies a migration during development. Use a disposable development database for this command.
 - `npm run prisma:studio` opens the database editor.
 
+## Backend tests
+
+Run these commands from the repository root after generating Prisma Client.
+
+| Command                        | What runs                                                          |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `npm run test:unit`            | Offline unit tests with synthetic URLs and mocked database clients |
+| `npm run test:integration`     | Supertest HTTP check and read-only PostgreSQL schema check         |
+| `npm test --workspace backend` | Both backend suites                                                |
+
+Integration tests require all three database variables in `backend/.env`. The Prisma client uses only `TEST_DATABASE_URL` in test mode. It checks both production URLs to reject matching direct or pooled hosts before creating the adapter. The database check reads table names from `information_schema.tables` and expects `User`, `Event`, and `Booking` in `public`. It reads no application records and runs no migrations.
+
+Place backend tests in `backend/tests/unit/` or `backend/tests/integration/` with a `.test.ts` suffix. For HTTP tests, import `app` from `backend/src/app.ts` and pass it to Supertest. No development server is needed. The integration setup disconnects the shared Prisma client after each test file.
+
 ## Verification
 
 - `npm run lint` runs ESLint in both workspaces.
 - `npm run format:check` checks Prettier formatting. Use `npm run format` to apply it.
 - `npm run typecheck` checks both TypeScript projects.
 - `npm run build` writes production output to `frontend/dist/` and `backend/dist/`.
-- `npm test` runs Vitest in both workspaces. No tests exist yet, so Vitest reports no test files and exits with code 1.
+- `npm test` runs both workspaces, including backend integration tests. The frontend currently has no test files, so its Vitest command exits with code 1.
 
 For watch mode, run `npm run test:watch -w frontend` or `npm run test:watch -w backend`.
