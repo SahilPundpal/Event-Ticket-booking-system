@@ -2,13 +2,13 @@
 
 This Incubyte assessment will let people browse events and book tickets. Development will follow test-driven development, SOLID principles, and clean architecture in small increments.
 
-Only the development environment is in place. The frontend displays the project title. Express starts without any routes, so a request to `/` returns 404.
+The development environment, Prisma schema, and initial SQL migration are ready for review. The frontend displays the project title. Express starts without any routes, so a request to `/` returns 404.
 
 ## Stack and layout
 
 - `frontend/` uses React, TypeScript, Vite, and Tailwind CSS. Vitest runs with jsdom, React Testing Library, and jest-dom.
 - `backend/` uses Node.js, Express, and TypeScript. Vitest runs in Node with Supertest available for HTTP tests.
-- Neon PostgreSQL is planned. The Prisma CLI and client are installed. Database connection setup, schema design, and migrations are deferred.
+- `backend/prisma/` contains the PostgreSQL schema and migration history for Neon. The backend uses Prisma 7 with the PostgreSQL driver adapter.
 - `prompts/` is reserved for original AI conversation history.
 
 ## Local setup
@@ -17,9 +17,15 @@ Use Node.js 22.18.0 and npm 10. Run commands from the repository root. Both npm 
 
 ```sh
 npm ci
+npm run prisma:generate
 ```
 
-No environment files or database credentials are required. To change the backend port, copy `backend/.env.example` to `backend/.env` and edit `PORT`. Leave `DATABASE_URL` empty. The frontend example reserves `VITE_API_URL` for future API calls. Keep secrets out of `VITE_` variables because they are visible to the browser.
+Generate the client after a fresh install and after schema changes. The generated TypeScript in `backend/src/generated/prisma/` is ignored by Git. Client generation and schema validation work offline.
+
+If `backend/.env` does not exist, copy `backend/.env.example` to it. Set `PORT` to change the server port. For database access, use two Neon URLs for the same branch and database. Keep credentials out of the frontend and all `VITE_` variables.
+
+- `DATABASE_URL` supplies the pooled connection for the shared client in `backend/src/prisma.ts`.
+- `DIRECT_URL` supplies the direct connection for Prisma CLI, migrations, and Studio via `backend/prisma.config.ts`.
 
 Run these commands in separate terminals.
 
@@ -27,6 +33,18 @@ Run these commands in separate terminals.
 | ---------------------- | ----------------------- |
 | `npm run dev:frontend` | <http://localhost:5173> |
 | `npm run dev:backend`  | <http://localhost:3000> |
+
+## Prisma workflow
+
+Run `npm run prisma:validate` to check the schema. Review [the initial SQL migration](backend/prisma/migrations/20261212151335_init/migration.sql) before deployment. It assumes an empty application schema.
+
+Foreign key constraints restrict the deletion of users and events
+with existing bookings. Booking cancellation will be handled
+through the service layer.
+
+- `npm run prisma:deploy` applies pending migrations to the database selected by `DIRECT_URL`. Run it only after review.
+- `npm run prisma:migrate -- --name change_name` creates and applies a migration during development. Use a disposable development database for this command.
+- `npm run prisma:studio` opens the database editor.
 
 ## Verification
 

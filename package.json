@@ -17,6 +17,11 @@
   "scripts": {
     "dev:frontend": "npm run dev --workspace frontend",
     "dev:backend": "npm run dev --workspace backend",
+    "prisma:validate": "npm run prisma:validate --workspace backend",
+    "prisma:generate": "npm run prisma:generate --workspace backend",
+    "prisma:migrate": "npm run prisma:migrate --workspace backend --",
+    "prisma:deploy": "npm run prisma:deploy --workspace backend",
+    "prisma:studio": "npm run prisma:studio --workspace backend",
     "test": "npm run test --workspaces",
     "lint": "npm run lint --workspaces",
     "typecheck": "npm run typecheck --workspaces",

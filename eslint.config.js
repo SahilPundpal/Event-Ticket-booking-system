@@ -5,7 +5,11 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['**/dist/**', '**/coverage/**']),
+  globalIgnores([
+    '**/dist/**',
+    '**/coverage/**',
+    'backend/src/generated/prisma/**',
+  ]),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
