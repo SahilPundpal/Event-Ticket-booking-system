@@ -1,11 +1,21 @@
 import express, { type ErrorRequestHandler } from 'express';
+import { authenticate, requireRole } from './auth/auth.middleware.js';
 import { login } from './auth/login.controller.js';
 import { register } from './auth/registration.controller.js';
+import { createEvent } from './events/event.controller.js';
+import { parseEventNumber } from './events/schemas.js';
 
 export const app = express();
 
 app.post('/api/auth/register', express.json(), register);
 app.post('/api/auth/login', express.json(), login);
+app.post(
+  '/api/events',
+  authenticate,
+  requireRole('ADMIN'),
+  express.json({ reviver: parseEventNumber }),
+  createEvent,
+);
 
 const handleError: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
