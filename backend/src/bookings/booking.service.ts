@@ -103,12 +103,16 @@ export async function reserveTickets(
       `;
 
       if (!reservation) {
-        const event = await tx.event.findUnique({
-          where: { id: eventId },
-          select: { dateTime: true },
-        });
-        if (!event) return 'notFound';
-        return event.dateTime <= new Date() ? 'started' : 'unavailable';
+        // No insert will run to enforce the user FK on this path.
+        const [reason] = await tx.$queryRaw<
+          { active: boolean; started: boolean | null }[]
+        >`
+          SELECT EXISTS(SELECT 1 FROM "User" WHERE id = ${userId}::uuid) AS active,
+            (SELECT "dateTime" <= clock_timestamp() FROM "Event" WHERE id = ${eventId}::uuid) AS started
+        `;
+        if (!reason.active) return 'unauthorized';
+        if (reason.started === null) return 'notFound';
+        return reason.started ? 'started' : 'unavailable';
       }
       return tx.booking.create({
         data: { userId, eventId, tickets, totalPrice: reservation.total },
