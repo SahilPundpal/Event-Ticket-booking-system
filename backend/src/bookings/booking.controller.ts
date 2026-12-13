@@ -3,7 +3,35 @@ import { z } from 'zod';
 import { eventIdSchema, positiveQuantity } from '../events/schemas.js';
 import { serializeEvent } from '../events/event.controller.js';
 import type { Booking } from '../generated/prisma/client.js';
-import { findBookings, reserveTickets } from './booking.service.js';
+import {
+  findBookings,
+  reserveTickets,
+  cancelReservation,
+} from './booking.service.js';
+
+export async function cancelBooking(req: Request, res: Response) {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  const id = z.uuid().safeParse(req.params.id);
+  if (!id.success)
+    return res.status(400).json({ error: 'Invalid booking ID.' });
+  const result = await cancelReservation(req.user.id, id.data);
+  if (result === 'notFound')
+    return res.status(404).json({ error: 'Booking not found.' });
+  if (result === 'forbidden')
+    return res.status(403).json({ error: 'Forbidden' });
+  if (result === 'cancelled')
+    return res
+      .status(409)
+      .json({ error: 'This booking has already been cancelled.' });
+  if (result === 'blocked')
+    return res
+      .status(409)
+      .json({
+        error:
+          'Cannot restore seats because the event has started or the seat limit would be exceeded.',
+      });
+  res.json({ booking: serializeBooking(result) });
+}
 
 function serializeBooking(booking: Booking) {
   const {

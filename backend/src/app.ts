@@ -2,7 +2,11 @@ import express, { type ErrorRequestHandler } from 'express';
 import { authenticate, requireRole } from './auth/auth.middleware.js';
 import { login } from './auth/login.controller.js';
 import { register } from './auth/registration.controller.js';
-import { bookTickets, myBookings } from './bookings/booking.controller.js';
+import {
+  bookTickets,
+  myBookings,
+  cancelBooking,
+} from './bookings/booking.controller.js';
 import {
   addSeats,
   createEvent,
@@ -20,6 +24,7 @@ app.post('/api/auth/register', express.json(), register);
 app.post('/api/auth/login', express.json(), login);
 app.get('/api/events', authenticate, listEvents);
 app.get('/api/bookings/me', authenticate, myBookings);
+app.post('/api/bookings/:id/cancel', authenticate, cancelBooking);
 app.get('/api/events/search', authenticate, searchEvents);
 app.post('/api/events/:id/book', authenticate, parseEventBody, bookTickets);
 app.post(

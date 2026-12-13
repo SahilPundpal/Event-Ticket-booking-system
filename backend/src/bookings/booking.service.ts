@@ -33,6 +33,50 @@ async function inventoryTransaction<T>(
   }
 }
 
+class RestorationConflict extends Error {}
+type Cancellation =
+  Booking | 'notFound' | 'forbidden' | 'cancelled' | 'blocked';
+
+export async function cancelReservation(
+  userId: string,
+  id: string,
+): Promise<Cancellation> {
+  try {
+    return await inventoryTransaction<Cancellation>(async (tx) => {
+      // Only the winner of the conditional status change may restore inventory.
+      const [booking] = await tx.booking.updateManyAndReturn({
+        where: { id, userId, status: 'CONFIRMED' },
+        data: { status: 'CANCELLED', cancelledAt: new Date() },
+      });
+      if (!booking) {
+        const existing = await tx.booking.findUnique({
+          where: { id },
+          select: { userId: true },
+        });
+        if (!existing) return 'notFound';
+        return existing.userId === userId ? 'cancelled' : 'forbidden';
+      }
+      const count = await tx.$executeRaw`
+        WITH locked AS (
+          SELECT id FROM "Event" WHERE id = ${booking.eventId}::uuid FOR UPDATE
+        )
+        UPDATE "Event" e
+        SET "availableSeats" = e."availableSeats" + ${booking.tickets}::int,
+            "updatedAt" = clock_timestamp()
+        FROM locked
+        WHERE e.id = locked.id AND e."dateTime" > clock_timestamp()
+          AND e."availableSeats" <= 2147483647 - ${booking.tickets}::int
+      `;
+      // Throw inside the transaction to undo the tentative status change.
+      if (count !== 1) throw new RestorationConflict();
+      return booking;
+    });
+  } catch (error) {
+    if (error instanceof RestorationConflict) return 'blocked';
+    throw error;
+  }
+}
+
 type Reservation =
   Booking | 'notFound' | 'started' | 'unavailable' | 'unauthorized';
 
