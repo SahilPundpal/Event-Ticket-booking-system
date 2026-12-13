@@ -69,7 +69,7 @@ export function SearchForm({
         <div className="field">
           <Search />
           <input
-            aria-label="Event name"
+            aria-label="Search events"
             name="name"
             type="search"
             placeholder="Search by event name"

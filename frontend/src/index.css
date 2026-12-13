@@ -538,6 +538,91 @@ nav a[aria-current]:after {
 .entry-actions button {
   margin-top: 8px;
 }
+.management {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: white;
+}
+.management article {
+  padding: 18px;
+  display: grid;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.management article + article {
+  border-top: 1px solid var(--line);
+}
+.management article > div:first-child {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-width: 0;
+}
+.management .art {
+  width: 88px;
+  height: 78px;
+  flex: none;
+  border-radius: 12px;
+}
+.management .actions {
+  justify-content: flex-start;
+  gap: 6px;
+  margin: 0;
+}
+.management button {
+  font-size: 0.86rem;
+  min-height: 40px;
+  padding: 0 12px;
+}
+.management small {
+  color: var(--muted);
+  font-weight: 600;
+}
+.management h2 {
+  font-size: 1.15rem;
+  margin: 3px 0;
+}
+.management p {
+  margin: 0;
+  font-size: 0.88rem;
+}
+.management .remove {
+  color: #ac2443;
+}
+.editor {
+  display: grid;
+  gap: 14px;
+}
+.editor label {
+  min-width: 0;
+}
+.editor .actions {
+  margin: 0;
+}
+@media (min-width: 490px) {
+  .editor {
+    grid-template-columns: 1fr 1fr;
+  }
+  .editor .wide {
+    grid-column: 1/-1;
+  }
+}
+@media (min-width: 760px) {
+  .management article {
+    grid-template-columns: 1fr 155px auto;
+  }
+  .management .actions {
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 900px) {
+  .management .art {
+    display: none;
+  }
+}
 dialog {
   position: fixed;
   margin: auto;

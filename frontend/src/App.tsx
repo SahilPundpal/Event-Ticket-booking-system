@@ -4,6 +4,7 @@ import { readSession, saveSession, type Session } from './api';
 import { Auth, Logo } from './Auth';
 import { Discover } from './Discover';
 import { Bookings } from './Bookings';
+import { Admin } from './Admin';
 
 function listen(onChange: () => void) {
   window.addEventListener('hashchange', onChange);
@@ -108,7 +109,7 @@ export function App() {
         {page === 'bookings' ? (
           <Bookings />
         ) : page === 'admin' ? (
-          <h1>Manage events</h1>
+          <Admin />
         ) : (
           <Discover />
         )}
