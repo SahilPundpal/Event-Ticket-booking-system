@@ -2,6 +2,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Compass, LogOut, LayoutDashboard, Ticket } from 'lucide-react';
 import { readSession, saveSession, type Session } from './api';
 import { Auth, Logo } from './Auth';
+import { Discover } from './Discover';
+import { Bookings } from './Bookings';
 
 function listen(onChange: () => void) {
   window.addEventListener('hashchange', onChange);
@@ -103,13 +105,13 @@ export function App() {
         </div>
       </header>
       <main className="wrap">
-        <h1>
-          {page === 'events'
-            ? 'Upcoming events'
-            : page === 'admin'
-              ? 'Manage events'
-              : 'My bookings'}
-        </h1>
+        {page === 'bookings' ? (
+          <Bookings />
+        ) : page === 'admin' ? (
+          <h1>Manage events</h1>
+        ) : (
+          <Discover />
+        )}
       </main>
     </>
   );
