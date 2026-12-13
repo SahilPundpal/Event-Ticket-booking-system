@@ -14,6 +14,7 @@ export function parseEventNumber(
 }
 
 const text = z.string().trim().min(1);
+const maxTicketPrice = '9999999999.99';
 const nonnegativeNumber = z
   .instanceof(Prisma.Decimal, { error: 'Expected a JSON number.' })
   .refine(
@@ -31,7 +32,7 @@ export const createEventSchema = z.strictObject({
     .transform((value) => new Date(value))
     .pipe(z.date()),
   ticketPrice: nonnegativeNumber.refine(
-    (price) => price.decimalPlaces() <= 2 && price.lte('9999999999.99'),
+    (price) => price.decimalPlaces() <= 2 && price.lte(maxTicketPrice),
     'Maximum 9999999999.99 with up to two decimal places.',
   ),
   availableSeats: nonnegativeNumber
@@ -43,3 +44,34 @@ export const createEventSchema = z.strictObject({
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+const utcDate = z.iso.date().transform((date) => new Date(`${date}T00:00:00Z`));
+const queryPrice = z
+  .string()
+  .regex(/^\d+(?:\.\d{1,2})?$/)
+  .transform((value) => new Prisma.Decimal(value))
+  .refine((price) => price.lte(maxTicketPrice));
+
+export const eventSearchSchema = z
+  .strictObject({
+    name: text.optional(),
+    venue: text.optional(),
+    category: text.optional(),
+    startDate: utcDate.optional(),
+    endDate: utcDate.optional(),
+    minPrice: queryPrice.optional(),
+    maxPrice: queryPrice.optional(),
+  })
+  .refine(
+    ({ startDate, endDate }) => !startDate || !endDate || startDate <= endDate,
+    'startDate must not be later than endDate.',
+  )
+  .refine(
+    ({ minPrice, maxPrice }) =>
+      minPrice === undefined ||
+      maxPrice === undefined ||
+      minPrice.lte(maxPrice),
+    'minPrice must not exceed maxPrice.',
+  );
+
+export type EventSearchFilters = z.infer<typeof eventSearchSchema>;

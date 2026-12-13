@@ -4,7 +4,11 @@ import {
   findUpcomingEvents,
   type PublicEvent,
 } from './event.service.js';
-import { createEventSchema } from './schemas.js';
+import {
+  createEventSchema,
+  eventSearchSchema,
+  type EventSearchFilters,
+} from './schemas.js';
 
 function serializeEvent(event: PublicEvent) {
   return {
@@ -14,9 +18,22 @@ function serializeEvent(event: PublicEvent) {
   };
 }
 
-export async function listEvents(_req: Request, res: Response) {
-  const events = await findUpcomingEvents();
+async function sendUpcomingEvents(res: Response, filters?: EventSearchFilters) {
+  const events = await findUpcomingEvents(filters);
   res.status(200).json({ events: events.map(serializeEvent) });
+}
+
+export function listEvents(_req: Request, res: Response) {
+  return sendUpcomingEvents(res);
+}
+
+export function searchEvents(req: Request, res: Response) {
+  const input = eventSearchSchema.safeParse(req.query);
+  if (!input.success) {
+    res.status(400).json({ error: 'Invalid event search parameters.' });
+    return;
+  }
+  return sendUpcomingEvents(res, input.data);
 }
 
 export async function createEvent(req: Request, res: Response) {

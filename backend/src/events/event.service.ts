@@ -1,6 +1,6 @@
 import { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../prisma.js';
-import type { CreateEventInput } from './schemas.js';
+import type { CreateEventInput, EventSearchFilters } from './schemas.js';
 
 const publicEventSelect = {
   id: true,
@@ -17,10 +17,34 @@ export type PublicEvent = Prisma.EventGetPayload<{
   select: typeof publicEventSelect;
 }>;
 
-export function findUpcomingEvents() {
+// PostgreSQL ILIKE treats backslash as the escape for wildcards.
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
+export function findUpcomingEvents(filters: EventSearchFilters = {}) {
+  const { name, venue, category, startDate, endDate, minPrice, maxPrice } =
+    filters;
   const now = new Date();
+  const where: Prisma.EventWhereInput = {
+    dateTime: {
+      gt: now,
+      gte: startDate,
+      lt: endDate ? new Date(endDate.getTime() + 86_400_000) : undefined,
+    },
+  };
+
+  if (name) where.name = { contains: escapeLike(name), mode: 'insensitive' };
+  if (venue) where.venue = { contains: escapeLike(venue), mode: 'insensitive' };
+  if (category) {
+    where.category = { equals: escapeLike(category), mode: 'insensitive' };
+  }
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    where.ticketPrice = { gte: minPrice, lte: maxPrice };
+  }
+
   return prisma.event.findMany({
-    where: { dateTime: { gt: now } },
+    where,
     orderBy: [{ dateTime: 'asc' }, { eventCode: 'asc' }],
     select: publicEventSelect,
   });
