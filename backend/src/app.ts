@@ -4,6 +4,7 @@ import { login } from './auth/login.controller.js';
 import { register } from './auth/registration.controller.js';
 import {
   createEvent,
+  deleteEvent,
   listEvents,
   searchEvents,
   updateEvent,
@@ -31,6 +32,7 @@ app.put(
   parseEventBody,
   updateEvent,
 );
+app.delete('/api/events/:id', authenticate, requireRole('ADMIN'), deleteEvent);
 
 const handleError: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);

@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import type { ZodError } from 'zod';
 import {
   createEventRecord,
+  deleteEventRecord,
   findUpcomingEvents,
   type PublicEvent,
   updateEventRecord,
@@ -49,6 +50,7 @@ function sendInvalidEvent(res: Response, validation: ZodError) {
 }
 
 const eventCodeConflict = { error: 'Event code already exists.' };
+const eventNotFound = { error: 'Event not found.' };
 
 export async function createEvent(req: Request, res: Response) {
   const input = createEventSchema.safeParse(req.body);
@@ -63,19 +65,22 @@ export async function createEvent(req: Request, res: Response) {
   res.status(201).json({ event: serializeEvent(event) });
 }
 
-export async function updateEvent(req: Request, res: Response) {
+function requireEventId(req: Request, res: Response) {
   const id = eventIdSchema.safeParse(req.params.id);
-  if (!id.success) {
-    res.status(400).json({ error: 'Invalid event ID.' });
-    return;
-  }
+  if (id.success) return id.data;
+  res.status(400).json({ error: 'Invalid event ID.' });
+}
+
+export async function updateEvent(req: Request, res: Response) {
+  const id = requireEventId(req, res);
+  if (!id) return;
 
   const input = updateEventSchema.safeParse(req.body);
   if (!input.success) return sendInvalidEvent(res, input.error);
 
-  const event = await updateEventRecord(id.data, input.data);
+  const event = await updateEventRecord(id, input.data);
   if (event === 'notFound') {
-    res.status(404).json({ error: 'Event not found.' });
+    res.status(404).json(eventNotFound);
     return;
   }
   if (event === 'duplicateCode') {
@@ -84,4 +89,23 @@ export async function updateEvent(req: Request, res: Response) {
   }
 
   res.status(200).json({ event: serializeEvent(event) });
+}
+
+export async function deleteEvent(req: Request, res: Response) {
+  const id = requireEventId(req, res);
+  if (!id) return;
+
+  const result = await deleteEventRecord(id);
+  if (result === 'notFound') {
+    res.status(404).json(eventNotFound);
+    return;
+  }
+  if (result === 'hasBookings') {
+    res
+      .status(409)
+      .json({ error: 'Cannot delete an event with existing bookings.' });
+    return;
+  }
+
+  res.status(204).end();
 }

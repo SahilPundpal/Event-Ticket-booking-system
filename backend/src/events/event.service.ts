@@ -74,6 +74,13 @@ export async function createEventRecord(input: CreateEventInput) {
   }
 }
 
+function isEventNotFound(error: unknown) {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2025'
+  );
+}
+
 export async function updateEventRecord(
   id: string,
   input: UpdateEventInput,
@@ -87,11 +94,25 @@ export async function updateEventRecord(
     });
   } catch (error) {
     if (isDuplicateEventCode(error)) return 'duplicateCode';
+    if (isEventNotFound(error)) return 'notFound';
+    throw error;
+  }
+}
+
+export async function deleteEventRecord(
+  id: string,
+): Promise<'deleted' | 'notFound' | 'hasBookings'> {
+  try {
+    // The booking foreign key protects history even if a booking races this delete.
+    await prisma.event.delete({ where: { id }, select: { id: true } });
+    return 'deleted';
+  } catch (error) {
+    if (isEventNotFound(error)) return 'notFound';
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2025'
+      error.code === 'P2003'
     ) {
-      return 'notFound';
+      return 'hasBookings';
     }
     throw error;
   }
