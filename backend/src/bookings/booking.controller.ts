@@ -24,26 +24,16 @@ export async function cancelBooking(req: Request, res: Response) {
       .status(409)
       .json({ error: 'This booking has already been cancelled.' });
   if (result === 'blocked')
-    return res
-      .status(409)
-      .json({
-        error:
-          'Cannot restore seats because the event has started or the seat limit would be exceeded.',
-      });
+    return res.status(409).json({
+      error:
+        'Cannot restore seats because the event has started or the seat limit would be exceeded.',
+    });
   res.json({ booking: serializeBooking(result) });
 }
 
-function serializeBooking(booking: Booking) {
-  const {
-    id,
-    userId,
-    eventId,
-    tickets,
-    totalPrice,
-    status,
-    bookedAt,
-    cancelledAt,
-  } = booking;
+function receipt(booking: Booking) {
+  const { id, userId, eventId, tickets, totalPrice, status, bookedAt } =
+    booking;
   return {
     id,
     userId,
@@ -52,7 +42,13 @@ function serializeBooking(booking: Booking) {
     totalPrice: totalPrice.toFixed(2),
     status,
     bookedAt: bookedAt.toISOString(),
-    cancelledAt: cancelledAt?.toISOString() ?? null,
+  };
+}
+
+function serializeBooking(booking: Booking) {
+  return {
+    ...receipt(booking),
+    cancelledAt: booking.cancelledAt?.toISOString() ?? null,
   };
 }
 
@@ -88,24 +84,5 @@ export async function bookTickets(req: Request, res: Response) {
   if (result === 'unavailable')
     return res.status(409).json({ error: 'Not enough seats available.' });
 
-  const {
-    id: bookingId,
-    userId,
-    eventId,
-    tickets,
-    totalPrice,
-    status,
-    bookedAt,
-  } = result;
-  res.status(201).json({
-    booking: {
-      id: bookingId,
-      userId,
-      eventId,
-      tickets,
-      totalPrice: totalPrice.toFixed(2),
-      status,
-      bookedAt: bookedAt.toISOString(),
-    },
-  });
+  res.status(201).json({ booking: receipt(result) });
 }
