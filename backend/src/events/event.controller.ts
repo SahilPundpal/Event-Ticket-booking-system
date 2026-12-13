@@ -1,13 +1,17 @@
 import type { Request, Response } from 'express';
+import type { ZodError } from 'zod';
 import {
   createEventRecord,
   findUpcomingEvents,
   type PublicEvent,
+  updateEventRecord,
 } from './event.service.js';
 import {
   createEventSchema,
+  eventIdSchema,
   eventSearchSchema,
   type EventSearchFilters,
+  updateEventSchema,
 } from './schemas.js';
 
 function serializeEvent(event: PublicEvent) {
@@ -36,22 +40,48 @@ export function searchEvents(req: Request, res: Response) {
   return sendUpcomingEvents(res, input.data);
 }
 
+function sendInvalidEvent(res: Response, validation: ZodError) {
+  const issue = validation.issues[0];
+  const error = issue.path.length
+    ? `${String(issue.path[0])}: ${issue.message}`
+    : 'Expected an event object with only the supported fields.';
+  res.status(400).json({ error });
+}
+
+const eventCodeConflict = { error: 'Event code already exists.' };
+
 export async function createEvent(req: Request, res: Response) {
   const input = createEventSchema.safeParse(req.body);
-  if (!input.success) {
-    const issue = input.error.issues[0];
-    const error = issue.path.length
-      ? `${String(issue.path[0])}: ${issue.message}`
-      : 'Expected an event object with only the supported fields.';
-    res.status(400).json({ error });
-    return;
-  }
+  if (!input.success) return sendInvalidEvent(res, input.error);
 
   const event = await createEventRecord(input.data);
   if (!event) {
-    res.status(409).json({ error: 'Event code already exists.' });
+    res.status(409).json(eventCodeConflict);
     return;
   }
 
   res.status(201).json({ event: serializeEvent(event) });
+}
+
+export async function updateEvent(req: Request, res: Response) {
+  const id = eventIdSchema.safeParse(req.params.id);
+  if (!id.success) {
+    res.status(400).json({ error: 'Invalid event ID.' });
+    return;
+  }
+
+  const input = updateEventSchema.safeParse(req.body);
+  if (!input.success) return sendInvalidEvent(res, input.error);
+
+  const event = await updateEventRecord(id.data, input.data);
+  if (event === 'notFound') {
+    res.status(404).json({ error: 'Event not found.' });
+    return;
+  }
+  if (event === 'duplicateCode') {
+    res.status(409).json(eventCodeConflict);
+    return;
+  }
+
+  res.status(200).json({ event: serializeEvent(event) });
 }

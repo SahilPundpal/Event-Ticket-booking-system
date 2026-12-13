@@ -1,6 +1,10 @@
 import { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../prisma.js';
-import type { CreateEventInput, EventSearchFilters } from './schemas.js';
+import type {
+  CreateEventInput,
+  EventSearchFilters,
+  UpdateEventInput,
+} from './schemas.js';
 
 const publicEventSelect = {
   id: true,
@@ -50,6 +54,14 @@ export function findUpcomingEvents(filters: EventSearchFilters = {}) {
   });
 }
 
+// eventCode is the only client-editable unique field on Event.
+function isDuplicateEventCode(error: unknown) {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
+}
+
 export async function createEventRecord(input: CreateEventInput) {
   try {
     return await prisma.event.create({
@@ -57,13 +69,29 @@ export async function createEventRecord(input: CreateEventInput) {
       select: publicEventSelect,
     });
   } catch (error) {
-    // eventCode is the only client-supplied unique field. Let the index
-    // decide which concurrent insert succeeds.
+    if (isDuplicateEventCode(error)) return null;
+    throw error;
+  }
+}
+
+export async function updateEventRecord(
+  id: string,
+  input: UpdateEventInput,
+): Promise<PublicEvent | 'duplicateCode' | 'notFound'> {
+  const { eventCode, name, venue, category, dateTime, ticketPrice } = input;
+  try {
+    return await prisma.event.update({
+      where: { id },
+      data: { eventCode, name, venue, category, dateTime, ticketPrice },
+      select: publicEventSelect,
+    });
+  } catch (error) {
+    if (isDuplicateEventCode(error)) return 'duplicateCode';
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2002'
+      error.code === 'P2025'
     ) {
-      return null;
+      return 'notFound';
     }
     throw error;
   }

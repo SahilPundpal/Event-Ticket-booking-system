@@ -22,7 +22,9 @@ const nonnegativeNumber = z
     'Expected a nonnegative number.',
   );
 
-export const createEventSchema = z.strictObject({
+export const eventIdSchema = z.uuid();
+
+export const updateEventSchema = z.strictObject({
   eventCode: text,
   name: text,
   venue: text,
@@ -35,6 +37,11 @@ export const createEventSchema = z.strictObject({
     (price) => price.decimalPlaces() <= 2 && price.lte(maxTicketPrice),
     'Maximum 9999999999.99 with up to two decimal places.',
   ),
+});
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+export const createEventSchema = updateEventSchema.extend({
   availableSeats: nonnegativeNumber
     .refine(
       (seats) => seats.isInteger() && seats.lte(2_147_483_647),

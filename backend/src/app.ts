@@ -6,10 +6,12 @@ import {
   createEvent,
   listEvents,
   searchEvents,
+  updateEvent,
 } from './events/event.controller.js';
 import { parseEventNumber } from './events/schemas.js';
 
 export const app = express();
+const parseEventBody = express.json({ reviver: parseEventNumber });
 
 app.post('/api/auth/register', express.json(), register);
 app.post('/api/auth/login', express.json(), login);
@@ -19,8 +21,15 @@ app.post(
   '/api/events',
   authenticate,
   requireRole('ADMIN'),
-  express.json({ reviver: parseEventNumber }),
+  parseEventBody,
   createEvent,
+);
+app.put(
+  '/api/events/:id',
+  authenticate,
+  requireRole('ADMIN'),
+  parseEventBody,
+  updateEvent,
 );
 
 const handleError: ErrorRequestHandler = (error, _req, res, next) => {
