@@ -99,6 +99,23 @@ export async function updateEventRecord(
   }
 }
 
+export async function incrementSeats(
+  id: string,
+  seats: number,
+): Promise<PublicEvent | 'overflow' | 'notFound'> {
+  const [event] = await prisma.event.updateManyAndReturn({
+    where: { id, availableSeats: { lte: 2_147_483_647 - seats } },
+    data: { availableSeats: { increment: seats } },
+    select: publicEventSelect,
+  });
+  if (event) return event;
+  const existing = await prisma.event.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  return existing ? 'overflow' : 'notFound';
+}
+
 export async function deleteEventRecord(
   id: string,
 ): Promise<'deleted' | 'notFound' | 'hasBookings'> {

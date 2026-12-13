@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import type { ZodError } from 'zod';
 import {
+  incrementSeats,
   createEventRecord,
   deleteEventRecord,
   findUpcomingEvents,
@@ -8,6 +9,7 @@ import {
   updateEventRecord,
 } from './event.service.js';
 import {
+  addSeatsSchema,
   createEventSchema,
   eventIdSchema,
   eventSearchSchema,
@@ -69,6 +71,30 @@ function requireEventId(req: Request, res: Response) {
   const id = eventIdSchema.safeParse(req.params.id);
   if (id.success) return id.data;
   res.status(400).json({ error: 'Invalid event ID.' });
+}
+
+export async function addSeats(req: Request, res: Response) {
+  const id = requireEventId(req, res);
+  if (!id) return;
+  const input = addSeatsSchema.safeParse(req.body);
+  if (!input.success) {
+    res
+      .status(400)
+      .json({ error: 'Provide a positive whole number of seats.' });
+    return;
+  }
+  const event = await incrementSeats(id, input.data.seats);
+  if (event === 'notFound') {
+    res.status(404).json(eventNotFound);
+    return;
+  }
+  if (event === 'overflow') {
+    res
+      .status(409)
+      .json({ error: 'This addition would exceed the seat limit.' });
+    return;
+  }
+  res.status(200).json({ event: serializeEvent(event) });
 }
 
 export async function updateEvent(req: Request, res: Response) {

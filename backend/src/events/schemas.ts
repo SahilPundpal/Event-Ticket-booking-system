@@ -8,7 +8,8 @@ export function parseEventNumber(
   value: unknown,
   context?: { source?: string },
 ) {
-  if (!['ticketPrice', 'availableSeats', 'tickets'].includes(key)) return value;
+  if (!['ticketPrice', 'availableSeats', 'tickets', 'seats'].includes(key))
+    return value;
   if (typeof value !== 'number' || !context?.source) return value;
   return new Prisma.Decimal(context.source);
 }
@@ -28,6 +29,8 @@ export const positiveQuantity = nonnegativeNumber
     (value) => value.isInteger() && value.gt(0) && value.lte(2_147_483_647),
   )
   .transform((value) => value.toNumber());
+
+export const addSeatsSchema = z.strictObject({ seats: positiveQuantity });
 
 export const updateEventSchema = z.strictObject({
   eventCode: text,

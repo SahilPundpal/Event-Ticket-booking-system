@@ -4,6 +4,7 @@ import { login } from './auth/login.controller.js';
 import { register } from './auth/registration.controller.js';
 import { bookTickets } from './bookings/booking.controller.js';
 import {
+  addSeats,
   createEvent,
   deleteEvent,
   listEvents,
@@ -20,6 +21,13 @@ app.post('/api/auth/login', express.json(), login);
 app.get('/api/events', authenticate, listEvents);
 app.get('/api/events/search', authenticate, searchEvents);
 app.post('/api/events/:id/book', authenticate, parseEventBody, bookTickets);
+app.post(
+  '/api/events/:id/add-seats',
+  authenticate,
+  requireRole('ADMIN'),
+  parseEventBody,
+  addSeats,
+);
 app.post(
   '/api/events',
   authenticate,
