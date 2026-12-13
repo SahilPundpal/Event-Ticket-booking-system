@@ -2,20 +2,35 @@ import { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../prisma.js';
 import type { CreateEventInput } from './schemas.js';
 
+const publicEventSelect = {
+  id: true,
+  eventCode: true,
+  name: true,
+  venue: true,
+  category: true,
+  dateTime: true,
+  ticketPrice: true,
+  availableSeats: true,
+} satisfies Prisma.EventSelect;
+
+export type PublicEvent = Prisma.EventGetPayload<{
+  select: typeof publicEventSelect;
+}>;
+
+export function findUpcomingEvents() {
+  const now = new Date();
+  return prisma.event.findMany({
+    where: { dateTime: { gt: now } },
+    orderBy: [{ dateTime: 'asc' }, { eventCode: 'asc' }],
+    select: publicEventSelect,
+  });
+}
+
 export async function createEventRecord(input: CreateEventInput) {
   try {
     return await prisma.event.create({
       data: input,
-      select: {
-        id: true,
-        eventCode: true,
-        name: true,
-        venue: true,
-        category: true,
-        dateTime: true,
-        ticketPrice: true,
-        availableSeats: true,
-      },
+      select: publicEventSelect,
     });
   } catch (error) {
     // eventCode is the only client-supplied unique field. Let the index

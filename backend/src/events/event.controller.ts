@@ -1,6 +1,23 @@
 import type { Request, Response } from 'express';
-import { createEventRecord } from './event.service.js';
+import {
+  createEventRecord,
+  findUpcomingEvents,
+  type PublicEvent,
+} from './event.service.js';
 import { createEventSchema } from './schemas.js';
+
+function serializeEvent(event: PublicEvent) {
+  return {
+    ...event,
+    dateTime: event.dateTime.toISOString(),
+    ticketPrice: event.ticketPrice.toString(),
+  };
+}
+
+export async function listEvents(_req: Request, res: Response) {
+  const events = await findUpcomingEvents();
+  res.status(200).json({ events: events.map(serializeEvent) });
+}
 
 export async function createEvent(req: Request, res: Response) {
   const input = createEventSchema.safeParse(req.body);
@@ -19,11 +36,5 @@ export async function createEvent(req: Request, res: Response) {
     return;
   }
 
-  res.status(201).json({
-    event: {
-      ...event,
-      dateTime: event.dateTime.toISOString(),
-      ticketPrice: event.ticketPrice.toString(),
-    },
-  });
+  res.status(201).json({ event: serializeEvent(event) });
 }
