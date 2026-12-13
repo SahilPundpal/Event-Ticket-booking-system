@@ -17,7 +17,7 @@ import {
   updateEventSchema,
 } from './schemas.js';
 
-function serializeEvent(event: PublicEvent) {
+export function serializeEvent(event: PublicEvent) {
   return {
     ...event,
     dateTime: event.dateTime.toISOString(),

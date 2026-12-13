@@ -1,7 +1,43 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { eventIdSchema, positiveQuantity } from '../events/schemas.js';
-import { reserveTickets } from './booking.service.js';
+import { serializeEvent } from '../events/event.controller.js';
+import type { Booking } from '../generated/prisma/client.js';
+import { findBookings, reserveTickets } from './booking.service.js';
+
+function serializeBooking(booking: Booking) {
+  const {
+    id,
+    userId,
+    eventId,
+    tickets,
+    totalPrice,
+    status,
+    bookedAt,
+    cancelledAt,
+  } = booking;
+  return {
+    id,
+    userId,
+    eventId,
+    tickets,
+    totalPrice: totalPrice.toFixed(2),
+    status,
+    bookedAt: bookedAt.toISOString(),
+    cancelledAt: cancelledAt?.toISOString() ?? null,
+  };
+}
+
+export async function myBookings(req: Request, res: Response) {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  const rows = await findBookings(req.user.id);
+  res.json({
+    bookings: rows.map((row) => ({
+      ...serializeBooking(row),
+      event: serializeEvent(row.event),
+    })),
+  });
+}
 
 const bookingSchema = z.strictObject({ tickets: positiveQuantity });
 

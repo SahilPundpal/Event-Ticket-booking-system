@@ -6,7 +6,7 @@ import type {
   UpdateEventInput,
 } from './schemas.js';
 
-const publicEventSelect = {
+export const publicEventSelect = {
   id: true,
   eventCode: true,
   name: true,

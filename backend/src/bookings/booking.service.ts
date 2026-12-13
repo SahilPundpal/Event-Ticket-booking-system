@@ -1,5 +1,14 @@
 import { Prisma, type Booking } from '../generated/prisma/client.js';
 import { prisma } from '../prisma.js';
+import { publicEventSelect } from '../events/event.service.js';
+
+export function findBookings(userId: string) {
+  return prisma.booking.findMany({
+    where: { userId },
+    orderBy: [{ bookedAt: 'desc' }, { id: 'asc' }],
+    include: { event: { select: publicEventSelect } },
+  });
+}
 
 async function inventoryTransaction<T>(
   work: (tx: Prisma.TransactionClient) => Promise<T>,
